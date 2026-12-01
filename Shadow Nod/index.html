@@ -8,24 +8,27 @@
       * {
         box-sizing: border-box;
       }
+      html,
       body {
+        height: 100%;
         margin: 0;
-        min-height: 100vh;
         background: #0d0f12;
         color: #ffffff;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      }
+      body {
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         padding: 20px;
-        font-family:
-          -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
       }
       .video-box {
         width: 100%;
         max-width: 960px;
         aspect-ratio: 16 / 9;
-        background: #000;
+        background: #000000;
         border-radius: 12px;
         overflow: hidden;
       }
@@ -36,20 +39,25 @@
       }
       .link-wrap {
         margin-top: 16px;
+        text-align: center;
       }
       .yt-link {
-        color: #d0d7de;
+        display: inline-block;
+        padding: 10px 16px;
+        background: #ffffff;
+        color: #111111;
+        border-radius: 999px;
         font-size: 14px;
-        text-decoration: underline;
+        font-weight: 600;
+        text-decoration: none;
       }
     </style>
   </head>
   <body>
     <div class="video-box">
-      <!-- 여기에_영상ID 부분을 실제 유튜브 영상 ID로 바꾸세요 -->
       <iframe
-        src="https://youtu.be/Q8uZ-_NJfyw?si=ffTTZ1AC2x871vv7"
-        title="YouTube video player"
+        src="https://www.youtube.com/embed/Q8uZ-_NJfyw"
+        title="인터렉티브 디자인(2) Shadow Nod"
         allow="
           accelerometer;
           autoplay;
@@ -59,15 +67,15 @@
           picture-in-picture;
           web-share;
         "
+        referrerpolicy="strict-origin-when-cross-origin"
         allowfullscreen
       ></iframe>
     </div>
 
     <div class="link-wrap">
-      <!-- 새 탭으로 바로 열 수 있는 백업 링크 -->
       <a
         class="yt-link"
-        href="https://youtu.be/여기에_영상ID"
+        href="https://www.youtube.com/watch?v=Q8uZ-_NJfyw"
         target="_blank"
         rel="noopener noreferrer"
       >
