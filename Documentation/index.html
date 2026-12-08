@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>그림자 안부</title>
+    <style>
+      /* ===== 색상 ===== */
+      :root {
+        --bg: #0b0f1c;
+        --text: #e9e3d8;
+        --sub: #e9e3d8;
+        --warm: #f4dca6;
+        --wood: #a58d6f;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family:
+          "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        font-size: 16px; /* 본문 글자 크기 */
+        line-height: 1.8; /* 줄 간격 */
+        color: var(--text);
+        word-break: keep-all;
+        /* 은은한 체크무늬 */
+        background-color: var(--bg);
+        background-image:
+          repeating-linear-gradient(
+            0deg,
+            transparent 0 48px,
+            rgba(255, 255, 255, 0.018) 48px 60px
+          ),
+          repeating-linear-gradient(
+            90deg,
+            transparent 0 40px,
+            rgba(255, 255, 255, 0.018) 40px 56px
+          );
+      }
+
+      /* 은은한 조명빛 (화면에 고정되어 스크롤해도 이어짐) */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: radial-gradient(
+          circle at 15% 90%,
+          rgba(244, 220, 166, 0.28),
+          /* 마지막 숫자 = 밝기 */ transparent 55%
+        );
+      }
+
+      /* 배경 먼지빛 (화면에 고정) */
+      #canvas-container {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+      }
+      #canvas-container canvas {
+        display: block;
+      }
+
+      /* 첫 화면 */
+      .hero {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 24px;
+      }
+      .hero h1 {
+        font-size: 40px;
+        font-weight: 500;
+        margin-top: 40px;
+        color: var(--warm); /* 제목 색 */
+      }
+      .hero p {
+        font-size: 16px;
+        margin-top: 110px;
+        color: var(--sub);
+      }
+      .hero .scroll {
+        font-size: 14px;
+        margin-top: 20px;
+      }
+
+      /* 아치형 창문과 달 */
+      .window {
+        position: relative;
+        width: 140px;
+        height: 170px;
+        border: 10px solid var(--wood);
+        border-radius: 70px 70px 10px 10px;
+        background: linear-gradient(#0d1529, #1b2544);
+      }
+      .window::before {
+        /* 창살 */
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(var(--wood), var(--wood)) center / 4px 100% no-repeat,
+          linear-gradient(var(--wood), var(--wood)) center / 100% 4px no-repeat;
+      }
+      .window::after {
+        /* 달 */
+        content: "";
+        position: absolute;
+        top: 28px;
+        right: 18px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #e3e7f1;
+        box-shadow: 0 0 24px 8px rgba(227, 231, 241, 0.25);
+      }
+
+      /* 본문 섹션 */
+      section.content {
+        padding: 96px 24px;
+      } /* 섹션 간격 */
+      .inner {
+        max-width: 960px;
+        margin: 0 auto;
+      } /* 본문 최대 너비 */
+      h2 {
+        font-size: 15px;
+        font-weight: 400;
+        color: var(--warm);
+        margin-bottom: 16px;
+      }
+
+      /* 카드 */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+        margin-top: 32px;
+      }
+      .card {
+        padding: 24px;
+        min-height: 180px;
+        border: 1px solid rgba(233, 227, 216, 0.14);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .card h3 {
+        font-size: 20px;
+        font-weight: 500;
+        margin-bottom: 8px;
+      }
+
+      footer {
+        padding: 40px 24px;
+        text-align: center;
+        font-size: 14px;
+        color: var(--sub);
+      }
+
+      /* ===== PC 기본 배치 (1025px 이상) ===== */
+      .hero {
+        flex-direction: row-reverse;
+        justify-content: center;
+        gap: 160px;
+        text-align: left;
+        padding: 48px;
+      }
+      .hero h1 {
+        font-size: 72px;
+        margin-top: 0;
+      }
+      .hero p {
+        font-size: 20px;
+      }
+      .hero .scroll {
+        font-size: 14px;
+      }
+      .window {
+        width: 280px;
+        height: 340px;
+        border-width: 16px;
+        border-radius: 140px 140px 14px 14px;
+        flex-shrink: 0;
+      }
+      .window::after {
+        top: 56px;
+        right: 40px;
+        width: 44px;
+        height: 44px;
+      }
+      section.content {
+        padding: 140px 48px;
+      }
+      h2 {
+        font-size: 36px;
+      }
+      .inner {
+        max-width: 1100px;
+      }
+      .grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 28px;
+      }
+
+      /* ===== 태블릿 (1024px 이하) ===== */
+      @media (max-width: 1024px) {
+        .hero {
+          gap: 64px;
+        }
+        .hero h1 {
+          font-size: 56px;
+        }
+        .window {
+          width: 220px;
+          height: 270px;
+          border-width: 12px;
+        }
+        .window::after {
+          top: 44px;
+          right: 30px;
+          width: 34px;
+          height: 34px;
+        }
+        section.content {
+          padding: 112px 32px;
+        }
+        .grid {
+          grid-template-columns: repeat(2, 1fr);
+          gap: 20px;
+        }
+      }
+
+      /* ===== 휴대폰 (600px 이하) ===== */
+      @media (max-width: 600px) {
+        .hero {
+          flex-direction: column;
+          gap: 40px;
+          text-align: center;
+          padding: 24px;
+        }
+        .hero h1 {
+          font-size: 40px;
+        }
+        .hero p {
+          font-size: 16px;
+        }
+        .window {
+          width: 140px;
+          height: 170px;
+          border-width: 10px;
+        }
+        .window::after {
+          top: 28px;
+          right: 18px;
+          width: 24px;
+          height: 24px;
+        }
+        section.content {
+          padding: 80px 24px;
+        }
+        h2 {
+          font-size: 28px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* ===== 이미지 / 영상 / 발전 과정 / 피드백 ===== */
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr); /* PC: 4장 한 줄 */
+        gap: 20px;
+      }
+      .gallery img {
+        display: block;
+        width: 100%;
+        height: auto; /* 원본 비율 그대로 */
+        border-radius: 20px;
+        border: 1px solid rgba(233, 227, 216, 0.14);
+      }
+      figcaption {
+        margin-top: 8px;
+        font-size: 14px;
+      }
+      .video {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border: 0;
+        border-radius: 20px;
+      }
+      .timeline {
+        list-style: none;
+        border-left: 1px solid var(--wood);
+      }
+      .timeline li {
+        padding: 0 0 32px 24px;
+      }
+      .timeline h3,
+      .feedback h3 {
+        font-size: 20px;
+        font-weight: 500;
+        margin-bottom: 8px;
+      }
+      .feedback {
+        margin-top: 0;
+      }
+      @media (max-width: 1024px) {
+        .gallery {
+          grid-template-columns: repeat(2, 1fr); /* 태블릿·휴대폰: 2장씩 */
+        }
+      }
+
+      /* ===== 초기 아이디어 슬라이드 ===== */
+      .slider {
+        position: relative;
+      }
+      .slides {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory; /* 한 장씩 딱 맞게 넘어감 */
+        scroll-behavior: smooth;
+        gap: 20px; /* 슬라이드 사이 간격 */
+        border-radius: 20px;
+        scrollbar-width: none;
+      }
+      .slides::-webkit-scrollbar {
+        display: none;
+      }
+      .slides img {
+        flex: 0 0 100%;
+        width: 100%;
+        height: auto;
+        scroll-snap-align: center;
+        border-radius: 20px;
+        border: 1px solid rgba(233, 227, 216, 0.14);
+      }
+      .slider-btn {
+        position: absolute;
+        top: 50%;
+        translate: 0 -50%;
+        width: 44px; /* 버튼 크기 */
+        height: 44px;
+        border: 1px solid rgba(233, 227, 216, 0.3);
+        border-radius: 50%;
+        background: rgba(11, 15, 28, 0.7);
+        color: var(--warm);
+        font-size: 20px;
+        cursor: pointer;
+      }
+      .slider-btn:hover {
+        background: rgba(11, 15, 28, 0.95);
+      }
+      .slider-btn.prev {
+        left: 12px;
+      }
+      .slider-btn.next {
+        right: 12px;
+      }
+      .slider-count {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 14px;
+      }
+      @media (max-width: 600px) {
+        .slider-btn {
+          width: 36px;
+          height: 36px;
+          font-size: 16px;
+        }
+      }
+
+      /* ===== 링크 ===== */
+      .play-link {
+        color: var(--warm);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        word-break: break-all; /* 긴 주소가 화면 밖으로 나가지 않게 */
+      }
+      .play-link:hover {
+        color: #fff1c9;
+      }
+
+      /* ===== 애니메이션 ===== */
+
+      /* 스크롤하면 서서히 나타나기 */
+      .js .inner {
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 1s,
+          transform 1s;
+      }
+      .js .inner.show {
+        opacity: 1;
+        transform: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .js .inner {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas-container"></div>
+
+    <header class="hero">
+      <div class="window" aria-hidden="true"></div>
+      <div>
+        <h1>Shadow Nod</h1>
+        <p>그림자 안부</p>
+        <p class="scroll">그림자 놀이를 통한 비언어적 소통 웹앱</p>
+      </div>
+    </header>
+
+    <main>
+      <section class="content">
+        <div class="inner">
+          <h2>Project Introduce</h2>
+          <p>
+            우리는 수많은 메신저와 sns로 연결되어 있어, 소꿉친구와 때로는 연락을
+            하는 행위가 숙제처럼 느껴지기도 합니다. 답장이 늦으면 친구에게
+            미안함과 부채감이 들 때가 있어 조금 가볍게 안부를 전할 수 있는
+            웹앱을 기획해보고 싶었습니다. 친구와 어린시절 함께 하던 그림자
+            놀이에서 영감을 받아, 손 그림자로 친구와 재미있고 가볍게 소통하는
+            2인용 웹앱을 제작했습니다. &lt;Shadow Nod:그림자 안부&gt;는 텍스트나
+            음성 없이, 얼굴이나 일상을 적나라하게 드러내지 않고, 손 그림자의
+            움직임만으로 서로의 안부를 전할 수 있습니다. 우연히 앱에서 친구와
+            만나거나, 우체통에 저장된 안부를 보며 바쁜 하루를 살아가는 와중에도
+            서로를 생각하는 마음을 느낄 수 있습니다. 기존의 메신저는 끊임없이
+            정보를 묻고 답해야 하는 피로한 구조이지만 《그림자 안부》는 오직
+            그림자 놀이라는 매개체를 통해 "너를 생각하고 있어"라는 마음 그
+            자체를 전달하는 새로운 비언어적 소통 수단이 되고자 합니다.
+          </p>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="inner">
+          <h2></h2>
+          <p></p>
+          <div class="grid">
+            <article class="card">
+              <h3>Concept</h3>
+              <p>어린 시절 친구와 잠들기 전에 했던 그림자 놀이</p>
+            </article>
+            <article class="card">
+              <h3>User</h3>
+              <p>나, 나연(소꿉친구)</p>
+            </article>
+            <article class="card">
+              <h3>Context of Use</h3>
+              <p>
+                일을 마치고 집으로 돌아온 밤 또는 잠들기 전 연락이 쌓여있는
+                메신저 앱에 들어가는 대신 &lt;그림자 안부&gt;에 접속한다.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="inner">
+          <h2>Initial Idea</h2>
+          <div class="slider">
+            <div
+              class="slides"
+              id="slides"
+              tabindex="0"
+              aria-label="초기 아이디어 슬라이드"
+            >
+              <img src="idea1.jpg" alt="초기 아이디어 1/8" />
+              <img src="idea2.jpg" alt="초기 아이디어 2/8" />
+              <img src="idea3.jpg" alt="초기 아이디어 3/8" />
+              <img src="idea4.jpg" alt="초기 아이디어 4/8" />
+              <img src="idea5.jpg" alt="초기 아이디어 5/8" />
+              <img src="idea6.jpg" alt="초기 아이디어 6/8" />
+              <img src="idea7.jpg" alt="초기 아이디어 7/8" />
+              <img src="idea8.jpg" alt="초기 아이디어 8/8" />
+            </div>
+            <button class="slider-btn prev" id="prev" aria-label="이전">
+              &#8249;
+            </button>
+            <button class="slider-btn next" id="next" aria-label="다음">
+              &#8250;
+            </button>
+            <p class="slider-count" id="count">1 / 8</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="inner">
+          <h2>Feedback</h2>
+          <div class="grid feedback">
+            <article class="card">
+              <h3>피드백</h3>
+              <p>
+                소리가 없어서 다소 무서운 느낌이 난다. 화면을 실제 방처럼
+                꾸며보거나, 잔잔한 힐링 노래가 나와도 좋을 것 같다.
+              </p>
+            </article>
+            <article class="card">
+              <h3>피드백</h3>
+              <p>
+                친구와 함께 손을 합쳐서 만들 수 있는 동작을 고려하여 몇가지
+                추가하면 좋을 것 같다. 비둘기 모양을 만든다거나, 하트 모양이나,
+                수화에서 의미를 찾아도 좋을 것 같다. 아니면 정말 친한 사이의
+                친구이니까 장난스럽게 중지 손가락을 펼친 이스터 에그 효과를
+                넣어도 재밌을 것 같다.
+              </p>
+            </article>
+            <article class="card">
+              <h3>피드백</h3>
+              <p>
+                검지 손가락으로 그림을 그릴 때 선이 계속 남아있는 것이 불편하다.
+                너무 많은 효과가 있어서 조금 정신이 사납다.
+              </p>
+            </article>
+            <article class="card">
+              <h3>반영한 부분</h3>
+              <p>
+                밤에 부엉이가 우는 잔잔하고 귀여운 사운드를 추가하였다. 또
+                창문에서 별똥별이 떨어지는 애니메이션과 체크무늬 벽지를 추가하여
+                아늑한 느낌을 더했다.
+              </p>
+            </article>
+            <article class="card">
+              <h3>반영한 부분</h3>
+              <p>
+                친구와 손이 겹쳐질 때, 은은한 빛이 퍼지는 효과를 추가하였다. 또
+                반하트 모양을 추가하여 친구와 손으로 하트를 만들 수 있도록
+                기능을 추가하였다.
+              </p>
+            </article>
+            <article class="card">
+              <h3>반영한 부분</h3>
+              <p>
+                5초가 지나면 그림을 그렸던 선이 옅어지며 사라지도록 수정하였다.
+                손모양과 효과의 정확도를 올리도록 노력하였다.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="inner">
+          <h2></h2>
+          <div class="gallery">
+            <figure>
+              <img src="image1.png" alt="기본 화면" />
+              <figcaption>
+                기본 화면 : 왼쪽 하단에 있는 전등을 눌러 후면 카메라를 켤 수
+                있다.
+              </figcaption>
+            </figure>
+            <figure>
+              <img src="image2.png" alt="안부 남기기" />
+              <figcaption>
+                혼자 접속한 경우 : 오른쪽 상단에 있는 편지 아이콘을 눌러
+                친구에게 안부를 남길 수 있다.
+              </figcaption>
+            </figure>
+            <figure>
+              <img src="image3.png" alt="안부 남기기" />
+              <figcaption>
+                혼자 접속한 경우 : 안부 남기기 버튼을 눌러 녹화를 시작하고
+                우체통에 넣기 버튼을 눌러 저장한다. 우체통의 빨간 아이콘이
+                깜박이며 새 안부가 왔음을 확인할 수 있다.
+              </figcaption>
+            </figure>
+            <figure>
+              <img src="image4.png" alt="함께 접속한 경우" />
+              <figcaption>
+                함께 접속한 경우 : 오른쪽 상단의 별 아이콘에 불이 들어오며 함께
+                있음을 알린다. 두 사람 모두 전등을 킨 시점부터 3분 동안 그림자
+                놀이가 시작된다. 3분이 지나면 조명과 배경음악이 서서히 꺼지며
+                종료된다.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="inner">
+          <h2>Hand Poses</h2>
+          <div class="gallery">
+            <figure>
+              <img src="image5.png" alt="기본 화면" />
+              <figcaption>기본 포즈</figcaption>
+            </figure>
+            <figure>
+              <img src="image6.png" alt="안부 남기기" />
+              <figcaption>손을 흔들 때 - 손 가운데에서 빛이 남</figcaption>
+            </figure>
+            <figure>
+              <img src="image7.png" alt="안부 남기기" />
+              <figcaption>
+                검지 손가락을 펼쳤을 때 - 손가락으로 그림 남기기
+              </figcaption>
+            </figure>
+            <figure>
+              <img src="image8.png" alt="함께 접속한 경우" />
+              <figcaption>
+                중지 손가락을 펼쳤을 때 - 전등 불빛이 깜박이고 손끝에서 폭죽이
+                터짐
+              </figcaption>
+            </figure>
+            <figure>
+              <img src="image9.png" alt="함께 접속한 경우" />
+              <figcaption>
+                브이 모양을 만들었을 때 - 별 모양 장식이 나타남
+              </figcaption>
+            </figure>
+            <figure>
+              <img src="image10.png" alt="함께 접속한 경우" />
+              <figcaption>주먹을 쥐었을 때 - 빛이 돌아감</figcaption>
+            </figure>
+            <figure>
+              <img src="image11.png" alt="함께 접속한 경우" />
+              <figcaption>
+                반 하트 모양을 만들었을 때 - 하트 모양 장식이 나타남
+              </figcaption>
+            </figure>
+            <figure>
+              <img src="image12.png" alt="함께 접속한 경우" />
+              <figcaption>
+                친구의 손과 겹쳐졌을 때 - 따뜻한 빛이 퍼짐
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="inner">
+          <h2>Video</h2>
+          <iframe
+            class="video"
+            src="https://www.youtube.com/embed/tpqxHcoYG5c"
+            title="그림자 안부 소개 영상"
+            allow="
+              accelerometer;
+              autoplay;
+              encrypted-media;
+              gyroscope;
+              picture-in-picture;
+            "
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="inner">
+          <h2>Play Shadow Nod</h2>
+          <p>
+            <a
+              class="play-link"
+              href="https://yoondo0406.github.io/-/?room=our-night-room"
+              target="_blank"
+              rel="noopener"
+              >https://yoondo0406.github.io/-/?room=our-night-room</a
+            >
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>© 2026 이윤주 인터렉티브 디자인(2)</footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+    <script src="sketch.js"></script>
+    <script>
+      // 화면에 들어온 섹션을 나타나게 함
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) e.target.classList.add("show");
+          });
+        },
+        { threshold: 0.1 },
+      );
+      document.querySelectorAll(".inner").forEach((el) => observer.observe(el));
+      document.documentElement.classList.add("js");
+
+      // 초기 아이디어 슬라이드
+      const slides = document.getElementById("slides");
+      const count = document.getElementById("count");
+      const total = slides.children.length;
+      const step = () => slides.clientWidth + 20; /* 20 = 위 gap 값 */
+      document.getElementById("prev").onclick = () =>
+        slides.scrollBy({ left: -step() });
+      document.getElementById("next").onclick = () =>
+        slides.scrollBy({ left: step() });
+      slides.addEventListener("scroll", () => {
+        const i = Math.round(slides.scrollLeft / step()) + 1;
+        count.textContent = i + " / " + total;
+      });
+      slides.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") slides.scrollBy({ left: step() });
+        if (e.key === "ArrowLeft") slides.scrollBy({ left: -step() });
+      });
+    </script>
+  </body>
+</html>
